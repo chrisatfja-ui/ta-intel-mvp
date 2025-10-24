@@ -1,0 +1,40 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ta_user
+      POSTGRES_PASSWORD: ta_pass
+      POSTGRES_DB: ta_db
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+  redis:
+    image: redis:7
+    ports:
+      - '6379:6379'
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://ta_user:ta_pass@db:5432/ta_db
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - '8000:8000'
+    depends_on:
+      - db
+      - redis
+  poller:
+    build: ./poller
+    environment:
+      DATABASE_URL: postgres://ta_user:ta_pass@db:5432/ta_db
+    depends_on:
+      - db
+  frontend:
+    build: ./frontend
+    ports:
+      - '3000:3000'
+    depends_on:
+      - backend
+volumes:
+  db_data:
